@@ -17,10 +17,10 @@ for i in range(32):
  if f in(0,7):a-=1
  if r==0:a+=8 if f in(2,6) else 4 if f==4 else 0
  HM[i]=a;c=min(f,7-f)+min(r,7-r);HK[i]=3*c-6
-N=[0];T={};K=[0]*128;D=[[(0,1),(2,3)],[(0,1,2,3),(0,1,2,3)]];I=10**9
+N=[0];T={};H={};K=[0]*128;D=[[(0,1),(2,3)],[(0,1,2,3),(0,1,2,3)]];I=10**9
 class C(Exception):pass
 def cp(s,k,o,t,side,p,c,out):
- a=0;ds=D[k][side];cr=7 if side==0 else 0
+ a=0;ds=D[k][side];cr=7-7*side
  for d in ds:
   l=J[s][d]
   if l<0 or (o>>l)&1:continue
@@ -31,7 +31,7 @@ def cp(s,k,o,t,side,p,c,out):
   else:cp(l,k,o^(1<<m),t^(1<<m),side,p+(l,),n,out)
  if not a and c:out.append((p,c))
 def gn(B,W,K2,side):
- us=B if side==0 else W;th=W if side==0 else B;o=B|W;out=[];oq=[];m=us
+ us,th=(B,W)if side==0 else(W,B);o=B|W;out=[];oq=[];m=us
  while m:
   l=m&-m;s=l.bit_length()-1;m^=l
   if th&M[s]:cp(s,(K2>>s)&1,o^(1<<s),th,side,(s,),0,out)
@@ -41,9 +41,9 @@ def gn(B,W,K2,side):
    if t>=0 and not (o>>t)&1:oq.append(((s,t),0))
  return out if out else oq
 def ap(B,W,K2,side,mv):
- p,c=mv;f,t=p[0],p[-1];u=B if side==0 else W;v=W if side==0 else B
+ p,c=mv;f,t=p[0],p[-1];u,v=(B,W)if side==0 else(W,B)
  u^=(1<<f)|(1<<t);u&=~c;v&=~c;k=(K2>>f)&1;K2&=~((1<<f)|c)
- if k or t//4==(7 if side==0 else 0):K2|=1<<t
+ if k or t//4==7-7*side:K2|=1<<t
  return (u,v,K2) if side==0 else (v,u,K2)
 def ev(B,W,K2,side):
  s=m=n=0
@@ -56,12 +56,10 @@ def ev(B,W,K2,side):
  return v*(1-2*side)
 def od(mv,tm,side,ply):
  def key(m):
-  p,c=m
-  if m==tm:return 1000000
-  if c:return 500000+c.bit_count()*100+(100 if p[-1]//4 in(0,7) else 0)
-  if p[-1]//4 in(0,7):return 400000
-  if K[ply]==m:return 300000
-  return 0
+  p,c=m;pr=p[-1]//4 in(0,7)
+  if m==tm:return 99
+  if c:return 50+c.bit_count()+pr
+  return 40*pr or 30*(m==K[ply])+H.get(m,0)
  return sorted(mv,key=key,reverse=True)
 def sr(B,W,K2,side,d,a,be,q,ply=0):
  N[0]+=1
@@ -69,6 +67,7 @@ def sr(B,W,K2,side,d,a,be,q,ply=0):
  if q>39:return 0
  mv=gn(B,W,K2,side)
  if not mv:return -100000+ply
+ if len(mv)==1:d+=1
  ic=mv[0][1]!=0
  if d<=0 and not ic:return ev(B,W,K2,side)
  k=(B,W,K2,side,q)
@@ -87,13 +86,13 @@ def sr(B,W,K2,side,d,a,be,q,ply=0):
   if i==0:v=R(d-1,-be,-a)
   else:
    rd=d-1
-   if not m[1] and i>=3 and d>=3:rd=d-2
+   if not m[1] and i>=2 and d>=3:rd=d-2
    v=R(rd,-a-1,-a)
    if v>a:v=R(d-1,-be,-a)
   if v>best:best=v;bm=m
   if best>a:a=best
   if a>=be:
-   if not m[1]:K[ply]=m
+   if not m[1]:K[ply]=m;H[m]=H.get(m,0)+d
    break
  T[k]=(d,best,0 if a0<best<be0 else 1 if best>=be0 else 2,bm)
  return best
